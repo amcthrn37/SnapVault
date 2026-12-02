@@ -6,6 +6,10 @@ A responsive photography gallery built using HTML, CSS, and JavaScript, and depl
 
 [View SnapVault Website](http://snapvault-gallery-novaris.s3-website.ap-south-1.amazonaws.com)
 
+### Website Preview
+
+![SnapVault Website Screenshot](Screenshot.png)
+
 ## Project Overview
 
 SnapVault is a visually engaging photo gallery designed to display a curated collection of photographs. It features a dark aesthetic, interactive image cards, smooth animations, and a lightbox for viewing photographs.
