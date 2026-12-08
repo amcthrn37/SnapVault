@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -9,23 +10,99 @@
 </head>
 
 <body>
+
   <div class="cursor-glow"></div>
+
   <header>
     <h1>SnapVault</h1>
     <p>Hosted on AWS S3</p>
   </header>
 
+  <!-- Photo Upload Section -->
+  <section id="upload-section">
+    <div class="upload-container">
+
+      <div class="upload-icon">
+        <svg viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="1.5"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 16V4"/>
+          <path d="M7 9l5-5 5 5"/>
+          <path d="M20 16.5v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2"/>
+        </svg>
+      </div>
+
+      <h2>Upload Your Photo</h2>
+
+      <p class="upload-description">
+        Preserve your moments. Share your memories.
+      </p>
+
+      <div id="upload-dropzone" class="upload-dropzone">
+
+        <img id="upload-preview"
+             class="upload-preview"
+             alt="Selected photo preview">
+
+        <div class="upload-cloud">
+          <span>↑</span>
+        </div>
+
+        <h3>Drag & Drop Your Photo</h3>
+
+        <p>or browse files from your device</p>
+
+        <label for="photo-input" class="browse-btn">
+          Browse Files
+        </label>
+
+        <div id="file-name" class="file-name">
+          No file selected
+        </div>
+
+      </div>
+
+      <input
+        type="file"
+        id="photo-input"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+      >
+
+      <p class="file-info">
+        Supported formats: JPG · PNG · WEBP
+      </p>
+
+      <button id="upload-btn" type="button">
+        Upload to SnapVault →
+      </button>
+
+      <p id="upload-status" aria-live="polite"></p>
+
+    </div>
+  </section>
+
+  <!-- Photo Gallery -->
   <main id="gallery"></main>
 
+  <!-- Lightbox -->
   <div id="lightbox">
-    <button id="prev" aria-label="Previous">&#8249;</button>
+
+    <button id="prev" aria-label="Previous">
+      &#8249;
+    </button>
+
     <img id="lightbox-img" alt="">
-    <button id="next" aria-label="Next">&#8250;</button>
+
+    <button id="next" aria-label="Next">
+      &#8250;
+    </button>
+
     <span id="lightbox-caption"></span>
+
   </div>
 
-
   <script src="script.js"></script>
-</body>
 
+</body>
 </html>

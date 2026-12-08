@@ -1,12 +1,12 @@
 # SnapVault – AWS Photo Gallery
 
-A responsive photography gallery built using HTML, CSS, and JavaScript, and deployed using Amazon S3 static website hosting.
+A responsive photography gallery built using HTML, CSS, and JavaScript, deployed using Amazon S3 static website hosting and enhanced with serverless AWS services for secure photo uploads.
 
 ## Live Demo
 
 [View SnapVault Website](http://snapvault-gallery-novaris.s3-website.ap-south-1.amazonaws.com)
 
-### Website Preview
+## Website Preview
 
 ![SnapVault Website Screenshot](Screenshot.png)
 
@@ -14,7 +14,7 @@ A responsive photography gallery built using HTML, CSS, and JavaScript, and depl
 
 SnapVault is a visually engaging photo gallery designed to display a curated collection of photographs. It features a dark aesthetic, interactive image cards, smooth animations, and a lightbox for viewing photographs.
 
-The project is hosted on Amazon S3 as a static website.
+The project is hosted on Amazon S3 as a static website and uses AWS Lambda and API Gateway to support secure photo uploads to a separate private S3 bucket.
 
 ## Features
 
@@ -27,71 +27,46 @@ The project is hosted on Amazon S3 as a static website.
 - Smooth scroll animations
 - 3D mouse tilt effects
 - Dynamic photo loading using JSON
+- Photo uploads using presigned S3 URLs
+- Unique filenames generated for uploaded photos
+- Original filename display in the gallery
+- Private S3 storage for uploaded photographs
 
 ## Technologies Used
 
 - **HTML5** – Website structure
 - **CSS3** – Styling, animations, and responsive design
-- **JavaScript** – Interactive functionality
+- **JavaScript** – Interactive functionality and upload handling
+- **Python** – AWS Lambda backend
 - **JSON** – Photo information and image paths
-- **Amazon S3** – Static website hosting
+- **Amazon S3** – Static website hosting and private photo storage
+- **AWS Lambda** – Serverless backend processing
+- **Amazon API Gateway** – HTTP API endpoints
+- **Boto3** – AWS SDK for Python
 - **AWS CLI** – Uploading project files to S3
 - **Git & GitHub** – Version control and project hosting
 
-## AWS Deployment
+## AWS Architecture
 
-The project is deployed using Amazon S3 static website hosting.
+SnapVault uses two separate S3 buckets:
 
-Deployment steps:
+1. **Website Bucket:** Hosts the static website files.
+2. **Private Upload Bucket:** Stores photographs uploaded by users, with Block Public Access enabled.
 
-1. Created an S3 bucket.
-2. Enabled static website hosting.
-3. Configured public read access for website objects.
-4. Uploaded website files using AWS CLI.
-5. Accessed the website through the S3 website endpoint.
+### Photo Upload Workflow
 
-## Project Structure
+1. The user selects a photo on the website.
+2. JavaScript sends the filename and content type to API Gateway.
+3. API Gateway invokes the AWS Lambda function.
+4. Lambda generates a unique S3 object key and a presigned PUT URL valid for 5 minutes.
+5. The browser uploads the photo directly to the private S3 bucket using the presigned URL.
+6. The gallery retrieves uploaded photos through the API using presigned GET URLs.
+
+### Architecture Flow
 
 ```text
-SnapVault/
-│
-├── index.html
-├── style.css
-├── script.js
-├── photos.json
-│
-└── photos/
-    ├── photo1.jpg
-    ├── photo2.jpg
-    ├── ...
-    └── photo12.jpg
-```
-
-## Photo Credits
-
-Photographs used in this project are sourced from Pexels.
-
-Credits:
-
-- yashbhardwaj18
-- Manoah Ruiz Rodriguez
-- Allan Carvalho
-- Sadman Alam
-- Yasin Tetik
-- Daniel J. Schwarz
-- Kovyrina
-- Maldives Local Adventure
-- Radu Daniel
-- apasaric
-- guihankenne
-- Natalja Baskova
-
-## Author
-
-**Amali**
-
-GitHub: [@amcthrn37](https://github.com/amcthrn37)
-
----
-
-Built as a hands-on cloud deployment project to explore AWS S3 static website hosting.
+         User / Browser
+                |
+                v
+        SnapVault Website
+          (Amazon
