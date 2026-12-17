@@ -1017,3 +1017,11 @@ body::before {
         max-height: 100px;
     }
 }
+
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: #9aa;
+  padding: 60px 20px;
+  letter-spacing: 1px;
+}

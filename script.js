@@ -1,4 +1,4 @@
-
+﻿
 /* =========================================
    SNAPVAULT - CONFIGURATION
 ========================================= */
@@ -11,10 +11,8 @@ const PHOTOS_API = `${API_BASE}/photos`;
 
 const ALLOWED_TYPES = [
   "image/jpeg",
-  "image/png",
-  "image/webp"
+  "image/png"
 ];
-
 
 /* =========================================
    GALLERY ELEMENTS
@@ -27,8 +25,6 @@ const lightboxCaption = document.getElementById("lightbox-caption");
 
 let photoList = [];
 let current = 0;
-let staticPhotos = [];
-let uploadedPhotos = [];
 
 
 /* =========================================
@@ -55,7 +51,14 @@ const observer = new IntersectionObserver((entries) => {
 function renderGallery() {
   gallery.innerHTML = "";
 
-  photoList = [...staticPhotos, ...uploadedPhotos];
+  if (photoList.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent =
+      "No photos yet. Upload your first photo above!";
+    gallery.appendChild(empty);
+    return;
+  }
 
   photoList.forEach((photo, index) => {
     const card = document.createElement("div");
@@ -66,6 +69,10 @@ function renderGallery() {
     img.src = photo.file;
     img.alt = photo.title || "SnapVault photo";
     img.loading = "lazy";
+
+    img.onerror = () => {
+      console.error("Image loading failed:", photo.key);
+    };
 
     const caption = document.createElement("p");
     caption.textContent = photo.title || "Uploaded photo";
@@ -100,7 +107,7 @@ function renderGallery() {
 
 
 /* =========================================
-   LOAD PHOTOS FROM PRIVATE S3
+   LOAD PHOTOS FROM GET /photos
 ========================================= */
 
 async function loadUploadedPhotos() {
@@ -110,54 +117,55 @@ async function loadUploadedPhotos() {
   });
 
   if (!response.ok) {
-    throw new Error("Could not load uploaded photos.");
+    throw new Error("Could not load photos.");
   }
 
   const data = await response.json();
 
-  uploadedPhotos = data.photos || [];
+  photoList = (data.photos || [])
+    .map(photo => ({
+      file: photo.url || photo.file,
+
+      title:
+        photo.title ||
+        photo.fileName ||
+        photo.originalFilename ||
+        photo.originalFileName ||
+        "Uploaded photo",
+
+      key: photo.key,
+
+      uploadedAt: photo.uploadedAt
+    }))
+    .filter(photo => photo.file);
+
+  // OLDEST FIRST - NEWEST LAST
+  photoList.sort((a, b) => {
+    const timeA = a.uploadedAt
+      ? new Date(a.uploadedAt).getTime()
+      : 0;
+
+    const timeB = b.uploadedAt
+      ? new Date(b.uploadedAt).getTime()
+      : 0;
+
+    return timeA - timeB;
+  });
 
   renderGallery();
 }
 
 
-/* =========================================
-   LOAD INITIAL GALLERY
-========================================= */
-
 async function loadGallery() {
-  // Load original photos.json
-  try {
-    const response = await fetch("photos.json", {
-      cache: "no-store"
-    });
-
-    if (!response.ok) {
-      throw new Error("Could not load photos.json");
-    }
-
-    staticPhotos = await response.json();
-
-  } catch (error) {
-    console.error("Static gallery error:", error);
-    staticPhotos = [];
-  }
-
-  renderGallery();
-
-  // Load uploaded photos from private S3
   try {
     await loadUploadedPhotos();
-
   } catch (error) {
-    console.error("Private gallery error:", error);
+    console.error("Gallery error:", error);
 
-    if (uploadedPhotos.length === 0) {
-      setStatus(
-        "Original gallery loaded. Uploaded photos could not be retrieved.",
-        "error"
-      );
-    }
+    setStatus(
+      "Could not load the gallery. Please refresh the page.",
+      "error"
+    );
   }
 }
 
@@ -180,14 +188,17 @@ function showPhoto(index) {
     photo.title || "Uploaded photo";
 }
 
+
 function openLightbox(index) {
   showPhoto(index);
   lightbox.classList.add("open");
 }
 
+
 function closeLightbox() {
   lightbox.classList.remove("open");
 }
+
 
 lightbox.addEventListener("click", closeLightbox);
 
@@ -200,6 +211,7 @@ document.getElementById("next").addEventListener("click", event => {
   event.stopPropagation();
   showPhoto(current + 1);
 });
+
 
 document.addEventListener("keydown", event => {
   if (!lightbox.classList.contains("open")) return;
@@ -289,6 +301,7 @@ function clearPreview() {
   fileName.textContent = "No file selected";
 }
 
+
 function selectFile(file) {
   if (!file) return;
 
@@ -296,7 +309,19 @@ function selectFile(file) {
     clearPreview();
 
     setStatus(
-      "Please select a JPG, PNG or WEBP image.",
+      "Please select a JPG or PNG image.",
+      "error"
+    );
+
+    photoInput.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    clearPreview();
+
+    setStatus(
+      "Photo must be 5 MB or smaller.",
       "error"
     );
 
@@ -346,6 +371,7 @@ photoInput.addEventListener("change", () => {
   });
 });
 
+
 ["dragleave", "drop"].forEach(eventName => {
   dropzone.addEventListener(eventName, event => {
     event.preventDefault();
@@ -354,6 +380,7 @@ photoInput.addEventListener("change", () => {
     dropzone.classList.remove("dragover");
   });
 });
+
 
 dropzone.addEventListener("drop", event => {
   const file = event.dataTransfer.files[0];
@@ -383,7 +410,15 @@ uploadBtn.addEventListener("click", async () => {
 
   if (!ALLOWED_TYPES.includes(file.type)) {
     setStatus(
-      "Please select a JPG, PNG or WEBP image.",
+      "Please select a JPG or PNG image.",
+      "error"
+    );
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    setStatus(
+      "Photo must be 5 MB or smaller.",
       "error"
     );
     return;
@@ -395,7 +430,7 @@ uploadBtn.addEventListener("click", async () => {
 
   try {
 
-    // STEP 1: Request a presigned upload URL
+    // STEP 1: Request presigned upload URL
 
     setStatus("Preparing your upload...", "uploading");
 
@@ -408,7 +443,8 @@ uploadBtn.addEventListener("click", async () => {
 
       body: JSON.stringify({
         fileName: file.name,
-        fileType: file.type
+        fileType: file.type,
+        fileSize: file.size
       })
     });
 
@@ -421,7 +457,9 @@ uploadBtn.addEventListener("click", async () => {
     }
 
     if (!data.uploadUrl) {
-      throw new Error("Upload URL was not returned by the API.");
+      throw new Error(
+        "Upload URL was not returned by the API."
+      );
     }
 
 
@@ -455,7 +493,7 @@ uploadBtn.addEventListener("click", async () => {
     uploadCompleted = true;
 
 
-    // STEP 3: Refresh gallery from private S3
+    // STEP 3: Refresh gallery
 
     setStatus(
       "Upload successful! Updating gallery...",
@@ -463,6 +501,8 @@ uploadBtn.addEventListener("click", async () => {
     );
 
     try {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
       await loadUploadedPhotos();
 
       setStatus(
